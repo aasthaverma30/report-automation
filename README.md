@@ -18,6 +18,26 @@ uv run python app.py
 
 Open http://localhost:8787. To use a different port, set `$env:REPORT_PORT=9000` first.
 
+## Deploy on Vercel
+
+The same code runs on Vercel. There, uploads go from the browser straight into a **private Vercel Blob store**
+(no 4.5 MB request limit), each report is built inside one request (up to 5 minutes on the Hobby plan),
+and every page and download sits behind a password.
+
+1. On vercel.com: **Add New → Project**, import the GitHub repo `report-automation`. Framework preset: FastAPI
+   (detected automatically). Don't deploy yet if it offers, or let the first deploy fail – it needs step 2–3.
+2. In the project: **Storage → Create → Blob**, access **Private**, and tick
+   **"Add a read-write token env var to this connection"** (adds `BLOB_READ_WRITE_TOKEN`; the app needs it to
+   sign the browser's uploads). Connect it to Production and Preview.
+3. **Settings → Environment Variables**: add `APP_PASSWORD` (the password everyone uses to open the app).
+   Optional: `ANTHROPIC_API_KEY` for Claude features, `MAX_UPLOAD_MB` (default 50).
+4. **Deployments → Redeploy**. Open the URL, sign in, upload, generate.
+
+Without `APP_PASSWORD` or the Blob token the deployed app refuses to open and says which one is missing.
+Limits: one run must finish within 5 minutes (Hobby) – split very large batches; each file up to `MAX_UPLOAD_MB`.
+Locally nothing changes: no password (unless you set `APP_PASSWORD`), files stay in `runs/`.
+`tests/vercel_mode_test.py <file.xlsx>` checks the Vercel paths against an in-memory Blob stand-in.
+
 ## Connect Claude (optional, for screenshot reading, ad cropping and consultant-grade suggestions)
 
 ```

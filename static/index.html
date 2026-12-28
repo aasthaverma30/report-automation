@@ -85,6 +85,7 @@ header a.jump{display:inline-block;margin-top:14px;color:#fff;background:rgba(25
   <p>Drop in whatever exports and screenshots you have – messy is fine. You get a detailed Excel report per channel, one consolidated Excel, an interactive web report and 5 expert suggestions.</p>
   <div class="steps"><span>1 · Upload per channel</span><span>2 · We clean & analyse</span><span>3 · Excel + web report + suggestions</span></div>
   <a class="jump" href="#reports">📁 Your reports – open & download</a>
+  <a class="jump" id="signout" href="/logout" hidden style="margin-left:8px">Sign out</a>
 </header>
 <main>
   <div class="card reports" id="reports">
@@ -209,6 +210,7 @@ async function init(){
     }
     box.appendChild(el);
   });
+  if (cfg.signed_in) $("#signout").hidden = false;
   const st = $("#aistat");
   st.innerHTML = cfg.ai
     ? `<span class="d" style="background:#0aac23"></span><span><b>Claude connected</b> – reads screenshots, crops ads, writes expert suggestions</span>`
@@ -266,6 +268,80 @@ function showResult(id, m){
     ${Object.keys(m.notes || {}).length ? `<details><summary class="count">Processing notes</summary><pre class="count">${esc(JSON.stringify(m.notes, null, 2))}</pre></details>` : ""}`;
   loadHistory();
 }
+// ---- Generate: create the run, upload each file, then build the reports while progress streams back
+const setProgress = (pct, msg) => { $("#pbar").style.width = Math.max(2, Math.min(100, pct)) + "%"; $("#pmsg").textContent = msg; };
+const safeName = n => (n.split(/[\\/]/).pop().replace(/[^A-Za-z0-9._ \-()]+/g, "_").slice(0, 150) || "file");
+let blobClient;
+
+async function uploadOne(runId, field, file, onPct){
+  const [ch, sub] = field.split(":");
+  if (cfg.upload === "blob") {
+    blobClient ||= await import("/static/blob-client.js");
+    const path = `runs/${runId}/uploads/${ch}/${sub ? sub + "/" : ""}${safeName(file.name)}`;
+    await blobClient.upload(path, file, {access: "private", handleUploadUrl: "/api/blob-token",
+      multipart: file.size > 8 * 1048576, contentType: file.type || undefined,
+      onUploadProgress: p => onPct(p.percentage / 100)});
+  } else {
+    const fd = new FormData(); fd.append(field, file, file.name);
+    const r = await fetch(`/api/runs/${runId}/files`, {method: "POST", body: fd});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `Upload failed (${r.status})`);
+    onPct(1);
+  }
+}
+
+async function generate(){
+  const items = Object.entries(state).flatMap(([field, files]) => files.map(f => [field, f]));
+  if (!items.length) return;
+  const tooBig = items.find(([, f]) => f.size > cfg.max_mb * 1048576);
+  if (tooBig) { alert(`${tooBig[1].name} is larger than ${cfg.max_mb} MB. Remove it or export a smaller date range.`); return; }
+  $("#go").disabled = true; $("#result").innerHTML = ""; $("#progress").style.display = "block";
+  try {
+    setProgress(1, "Starting…");
+    const r = await fetch("/api/runs", {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({client: $("#client").value, period: $("#period").value, currency: $("#currency").value, notes: $("#notes").value, use_ai: true})});
+    if (r.status === 401) { location.href = "/login"; return; }
+    if (!r.ok) throw new Error(`Could not start (${r.status})`);
+    const {id} = await r.json();
+    const total = items.reduce((a, [, f]) => a + f.size, 0) || 1;
+    let done = 0;
+    for (const [i, [field, f]] of items.entries()) {
+      await uploadOne(id, field, f, frac => setProgress(2 + 28 * (done + f.size * frac) / total, `Uploading ${i + 1} of ${items.length}: ${f.name}`));
+      done += f.size;
+    }
+    setProgress(30, "Files uploaded. Building reports…");
+    const res = await fetch(`/api/runs/${id}/process`, {method: "POST"});
+    if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).detail || `Processing failed (${res.status})`);
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "", final = null;
+    for (;;) {
+      const {value, done: end} = await reader.read();
+      if (end) break;
+      buf += value;
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.state) final = ev; else setProgress(30 + ev.pct * 0.7, ev.message);
+      }
+    }
+    if (!final) throw new Error("The connection closed before the reports were finished. On Vercel a run can take at most 5 minutes – try fewer files at once.");
+    if (final.state === "error") throw new Error(final.message);
+    setProgress(100, "Done ✓");
+    showResult(id, final.manifest);
+  } catch (e) {
+    setProgress(100, "");
+    $("#result").innerHTML = `<div class="count" style="color:#c62828;margin-top:8px"><b>Something went wrong:</b> ${esc(e.message || e)}</div>`;
+    $("#go").disabled = false;
+    loadHistory();
+  }
+}
+$("#go").onclick = generate;
+$("#clearall").onclick = () => {
+  if (!confirm("Remove every file you've added in all sections?")) return;
+  Object.keys(state).forEach(k => { state[k] = []; renders[k] && renders[k](); });
+  DB.clearAll(); updateCount();
+};
 init();
 </script>
 </body>
