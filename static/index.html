@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report Automation</title>
+<style>
+:root{--page:#f4f5f7;--ink:#191919;--ink2:#666;--grid:#e3e5e8;--navy:#0e3d7e;--blue:#1b64be;--r:14px;--shadow:0 1px 2px rgba(16,24,40,.06),0 6px 20px rgba(16,24,40,.06)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--page);color:var(--ink);font-size:14px}
+header{background:linear-gradient(135deg,#0b2c5c,#0e3d7e 55%,#1757ac);color:#fff;padding:34px 48px 90px}
+header h1{margin:0 0 6px;font-size:30px;letter-spacing:-.01em}
+header p{margin:0;opacity:.85;max-width:820px}
+.steps{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.steps span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 12px;font-size:12px}
+main{max-width:1240px;margin:-62px auto 60px;padding:0 28px}
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:22px;margin-bottom:20px}
+.meta{display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:14px;align-items:end}
+@media(max-width:860px){.meta{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:650;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+input[type=text],select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--grid);border-radius:10px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
+textarea{grid-column:1/-1;min-height:54px;resize:vertical}
+.ai{display:flex;gap:10px;align-items:center;font-size:13px;padding:10px 14px;border-radius:10px;background:#f2f4f7}
+.ai .d{width:9px;height:9px;border-radius:50%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}
+.ch{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:18px 18px 14px;border-top:4px solid var(--c);display:flex;flex-direction:column}
+.ch h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.ch .hint{color:var(--ink2);font-size:12.5px;margin:4px 0 12px}
+.drop{border:1.5px dashed #c8ccd2;border-radius:12px;padding:18px;text-align:center;color:var(--ink2);cursor:pointer;transition:.15s;background:#fafbfc;font-size:13px}
+.drop:hover,.drop.over{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,#fff);color:var(--ink)}
+.drop b{color:var(--ink)}
+.drop .ic{font-size:22px;display:block;margin-bottom:4px}
+.sub-label{font-size:12px;font-weight:650;margin:14px 0 6px;color:var(--ink);display:flex;gap:6px;align-items:center}
+.files{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.file{display:flex;align-items:center;gap:8px;background:#f5f6f8;border-radius:8px;padding:6px 8px;font-size:12.5px}
+.file img{width:34px;height:34px;object-fit:cover;border-radius:5px}
+.file .ext{width:34px;height:34px;border-radius:5px;background:var(--c);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase;flex:none}
+.file .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .s{color:var(--ink2);font-size:11px}
+.file button{border:0;background:none;cursor:pointer;color:#999;font-size:18px;width:28px;height:28px;border-radius:6px}
+.file button:hover{background:#fde8e8;color:#b42324}
+.zone-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.zone-actions[hidden]{display:none}
+.add-more{border:1px solid var(--c);color:var(--c);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.add-more:hover{background:color-mix(in srgb,var(--c) 8%,#fff)}
+.clear{border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
+.go{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{border:0;background:linear-gradient(135deg,#0e3d7e,#2370cd);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:14px 26px;border-radius:12px;cursor:pointer;box-shadow:0 6px 16px rgba(14,61,126,.25)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.count{color:var(--ink2)}
+.progress{display:none}
+.bar{height:10px;background:#eef0f3;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1b64be,#00b894);transition:width .5s}
+.outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.out{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--grid);border-radius:12px;text-decoration:none;color:var(--ink);transition:.15s}
+.out:hover{border-color:var(--blue);box-shadow:var(--shadow)}
+.out .ic{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:12px;flex:none}
+.out small{display:block;color:var(--ink2)}
+.hero-out{grid-column:1/-1;background:linear-gradient(135deg,#f0f6ff,#fff);border-color:#b6d5f8}
+.err{color:#b42324;white-space:pre-wrap;font-size:12px}
+.reports h2{margin:0 0 4px;font-size:20px}
+.run{border:1px solid var(--grid);border-radius:12px;padding:14px 16px;margin-top:12px}
+.run.latest{border-color:#b6d5f8;background:linear-gradient(135deg,#f0f6ff,#fff)}
+.run-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.run-head b{font-size:15px}
+.run .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.run .chip{font-size:11px;background:#f2f4f7;border-radius:99px;padding:3px 9px;color:var(--ink2)}
+.run .btns{display:flex;gap:8px;flex-wrap:wrap}
+.dl{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:8px;border:1px solid var(--grid);
+    text-decoration:none;color:var(--ink);font-size:13px;background:#fff;transition:.15s}
+.dl:hover{border-color:var(--blue);box-shadow:var(--shadow)}
+.dl i{font-style:normal;font-weight:800;font-size:10px;color:#fff;border-radius:4px;padding:2px 5px}
+.dl.web{background:#0e3d7e;color:#fff;border-color:#0e3d7e}.dl.web i{background:#2370cd}
+.dl.zip{background:#107c41;color:#fff;border-color:#107c41}.dl.zip i{background:#0b5c30}
+.dl.x i{background:#107c41}
+.run.failed{opacity:.7}
+.linkbtn{background:none;border:0;color:var(--blue);cursor:pointer;font-size:13px;padding:8px 0 0}
+header a.jump{display:inline-block;margin-top:14px;color:#fff;background:rgba(255,255,255,.16);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:14px}
+.recs li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Marketing Report Automation</h1>
+  <p>Drop in whatever exports and screenshots you have – messy is fine. You get a detailed Excel report per channel, one consolidated Excel, an interactive web report and 5 expert suggestions.</p>
+  <div class="steps"><span>1 · Upload per channel</span><span>2 · We clean & analyse</span><span>3 · Excel + web report + suggestions</span></div>
+  <a class="jump" href="#reports">📁 Your reports – open & download</a>
+</header>
+<main>
+  <div class="card reports" id="reports">
+    <h2>Your reports</h2>
+    <div class="count">Every report you have generated. Excel files download straight to your computer; “Download all” gives one ZIP with every Excel file and the web report.</div>
+    <div id="history" class="count" style="margin-top:10px">Loading…</div>
+  </div>
+
+  <div class="card">
+    <div class="meta">
+      <label class="f">Client / brand<input type="text" id="client" placeholder="e.g. Anakage"></label>
+      <label class="f">Reporting period<input type="text" id="period" placeholder="e.g. December 2026"></label>
+      <label class="f">Currency<select id="currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>AED </option></select></label>
+      <div class="ai" id="aistat"><span class="d" style="background:#aaa"></span>Checking Claude…</div>
+      <textarea id="notes" placeholder="Optional context for the analyst: goals, targets, what changed this month…"></textarea>
+    </div>
+  </div>
+
+  <div class="grid" id="channels"></div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="go">
+      <div class="count" id="count">No files added yet.</div>
+      <span><button class="clear" id="clearall" type="button" style="margin-right:14px">Remove all files</button><button class="btn" id="go" disabled>Generate reports →</button></span>
+    </div>
+    <div class="progress" id="progress">
+      <div class="bar"><i id="pbar"></i></div>
+      <div id="pmsg" class="count"></div>
+      <div id="result"></div>
+    </div>
+  </div>
+
+</main>
+<script>
+const state = {};       // field -> File[]
+let cfg;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ACCEPT = ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.json,.zip,.pdf,.png,.jpg,.jpeg,.webp";
+
+// ---- picked files are kept in the browser (IndexedDB) so a reload or a new run never loses them
+const DB = (() => {
+  let dbp;
+  const open = () => dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open("report-automation", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("picked");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction("picked", mode); const out = fn(t.objectStore("picked"));
+    t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); };
+  return {
+    save: (field, files) => tx("readwrite", s => s.put(files, field)).catch(() => {}),
+    load: field => tx("readonly", s => s.get(field)).catch(() => undefined),
+    clearAll: () => tx("readwrite", s => s.clear()).catch(() => {}),
+  };
+})();
+const renders = {};
+
+function dropzone(field, color, title, sub, accept){
+  state[field] = state[field] || [];
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<div class="drop" style="--c:${color}"><span class="ic">⤒</span><b>${title}</b><br>${sub}</div>
+    <input type="file" multiple accept="${accept}" hidden>
+    <div class="files"></div>
+    <div class="zone-actions" hidden><button type="button" class="add-more" style="--c:${color}">+ Add more files</button><button type="button" class="clear">Clear</button></div>`;
+  const drop = wrap.querySelector(".drop"), input = wrap.querySelector("input"), list = wrap.querySelector(".files");
+  const actions = wrap.querySelector(".zone-actions");
+  const save = () => DB.save(field, state[field]);
+  const render = () => {
+    list.innerHTML = "";
+    state[field].forEach((f, i) => {
+      const row = document.createElement("div");
+      row.className = "file"; row.style.setProperty("--c", color);
+      const isImg = (f.type || "").startsWith("image/");
+      row.innerHTML = `${isImg ? `<img alt="">` : `<span class="ext">${esc(f.name.split(".").pop().slice(0,4))}</span>`}<span class="n" title="${esc(f.name)}">${esc(f.name)}</span><span class="s">${f.size < 1024 ? f.size + " B" : f.size < 1048576 ? Math.round(f.size/1024) + " KB" : (f.size/1048576).toFixed(1) + " MB"}</span><button type="button" title="Remove ${esc(f.name)}" aria-label="Remove ${esc(f.name)}">×</button>`;
+      if (isImg) row.querySelector("img").src = URL.createObjectURL(f);
+      row.querySelector("button").onclick = e => { e.stopPropagation(); state[field].splice(i, 1); save(); render(); updateCount(); };
+      list.appendChild(row);
+    });
+    actions.hidden = !state[field].length;
+    drop.querySelector("b").textContent = state[field].length ? "Drop more files here, or click to add" : title;
+  };
+  renders[field] = render;
+  const add = files => {
+    const have = new Set(state[field].map(f => f.name + "|" + f.size));
+    const fresh = files.filter(f => !have.has(f.name + "|" + f.size));   // skip exact duplicates
+    state[field].push(...fresh); save(); render(); updateCount();
+  };
+  const pick = e => { if (e) e.stopPropagation(); input.click(); };
+  drop.onclick = pick;
+  actions.querySelector(".add-more").onclick = pick;
+  actions.querySelector(".clear").onclick = () => { state[field] = []; save(); render(); updateCount(); };
+  input.onchange = () => { if (input.files.length) add([...input.files]); input.value = ""; };
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add([...e.dataTransfer.files]); };
+  DB.load(field).then(saved => { if (saved && saved.length && !state[field].length){ state[field] = saved; render(); updateCount(); } });
+  return wrap;
+}
+
+function updateCount(){
+  const n = Object.values(state).reduce((a, b) => a + b.length, 0);
+  const chans = new Set(Object.entries(state).filter(([k, v]) => v.length).map(([k]) => k.split(":")[0]));
+  $("#count").textContent = n ? `${n} file(s) across ${chans.size} channel(s)` : "No files added yet.";
+  $("#go").disabled = !n;
+}
+
+async function init(){
+  cfg = await (await fetch("/api/config")).json();
+  const box = $("#channels");
+  cfg.channels.forEach(c => {
+    const el = document.createElement("div");
+    el.className = "ch"; el.style.setProperty("--c", c.color);
+    el.innerHTML = `<h2><span style="width:10px;height:10px;border-radius:50%;background:${c.color}"></span>${esc(c.label)}</h2><div class="hint">${esc(c.hint)}</div>`;
+    el.appendChild(dropzone(c.key, c.color, "Drop reports here", "CSV, Excel, JSON, ZIP, PDF or screenshots", ACCEPT));
+    if (c.key === "linkedin"){
+      const s = document.createElement("div");
+      s.className = "sub-label"; s.innerHTML = "🖼️ Creatives, ad-set & dashboard screenshots";
+      el.appendChild(s);
+      el.appendChild(dropzone("linkedin:creatives", c.color, "Drop images here", "Ad creatives, ad-set screenshots, Campaign Manager dashboards – each ad in a dashboard screenshot is cropped out", ".png,.jpg,.jpeg,.webp,.gif"));
+    }
+    box.appendChild(el);
+  });
+  const st = $("#aistat");
+  st.innerHTML = cfg.ai
+    ? `<span class="d" style="background:#0aac23"></span><span><b>Claude connected</b> – reads screenshots, crops ads, writes expert suggestions</span>`
+    : `<span class="d" style="background:#f2a600"></span><span><b>Claude not connected</b> – rule-based analysis. Run <code>ant auth login</code> or set ANTHROPIC_API_KEY, then restart.</span>`;
+  loadHistory();
+}
+
+let showAllRuns = false;
+function runCard(r, i){
+  const when = r.created ? new Date(r.created).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "";
+  const title = [r.client || "Untitled report", r.period].filter(Boolean).join(" · ");
+  if (r.state !== "done") {
+    const st = r.state === "error" ? "failed – " + (r.message || "") : r.state + "…";
+    return `<div class="run failed"><div class="run-head"><b>${esc(title)}</b><span class="count">${esc(when)}</span></div>
+      <div class="count" style="margin-top:6px">${esc(st)}</div></div>`;
+  }
+  const url = f => `/runs/${encodeURIComponent(r.id)}/${encodeURIComponent(f)}`;
+  const web = r.outputs.find(o => o.type === "html");
+  const xl = r.outputs.filter(o => o.type === "excel");
+  return `<div class="run ${i === 0 ? "latest" : ""}">
+    <div class="run-head"><b>${esc(title)}</b><span class="count">${i === 0 ? "Latest · " : ""}${esc(when)}</span></div>
+    ${r.headline ? `<div class="count" style="margin-top:4px">${esc(r.headline)}</div>` : ""}
+    <div class="chips">${(r.channels || []).map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+    <div class="btns">
+      ${web ? `<a class="dl web" href="${url(web.file)}" target="_blank"><i>WEB</i>Open web report</a>` : ""}
+      ${xl.length ? `<a class="dl zip" href="${url("all-excel.zip")}" download><i>ZIP</i>Download all (${xl.length} Excel + web report)</a>` : ""}
+    </div>
+    <div class="btns" style="margin-top:8px">
+      ${xl.map(o => `<a class="dl x" href="${url(o.file)}?download=1" download="${esc(o.file)}"><i>XLSX</i>${esc(o.label)}</a>`).join("")}
+      ${web ? `<a class="dl x" href="${url(web.file)}?download=1" download="${esc(web.file)}"><i style="background:#2370cd">HTML</i>Save web report</a>` : ""}
+    </div></div>`;
+}
+
+async function loadHistory(){
+  let runs = [];
+  try { runs = await (await fetch("/api/runs")).json(); } catch { $("#history").textContent = "Could not load reports – is the app running?"; return; }
+  if (!runs.length) { $("#history").innerHTML = "No reports yet. Add files below and press <b>Generate reports</b>."; return; }
+  const shown = showAllRuns ? runs : runs.slice(0, 5);
+  $("#history").innerHTML = shown.map(runCard).join("") +
+    (runs.length > 5 ? `<button class="linkbtn" id="moreRuns">${showAllRuns ? "Show fewer" : `Show all ${runs.length} reports`}</button>` : "");
+  const b = $("#moreRuns");
+  if (b) b.onclick = () => { showAllRuns = !showAllRuns; loadHistory(); };
+}
+
+function showResult(id, m){
+  $("#go").disabled = false;
+  const col = {html: "linear-gradient(135deg,#0e3d7e,#2370cd)", excel: "#107c41"};
+  $("#result").innerHTML = `<div class="outs">${m.outputs.map(o => `
+    <a class="out ${o.type === "html" ? "hero-out" : ""}" href="/runs/${id}/${encodeURIComponent(o.file)}" target="_blank">
+      <span class="ic" style="background:${col[o.type]}">${o.type === "html" ? "WEB" : "XLSX"}</span>
+      <span><b>${esc(o.label)}</b><small>${esc(o.file)}</small></span></a>`).join("")}</div>
+    <div class="count" style="margin-top:10px">Saved under <a href="#reports">Your reports</a> at the top of this page, where you can download it again any time.</div>
+    <h3>${esc(m.recommendations.headline)}</h3>
+    <ol class="recs">${m.recommendations.suggestions.map(s => `<li><b>${esc(s.title)}</b> <span class="count">(${esc(s.channel)} · ${esc(s.priority)})</span></li>`).join("")}</ol>
+    ${Object.keys(m.notes || {}).length ? `<details><summary class="count">Processing notes</summary><pre class="count">${esc(JSON.stringify(m.notes, null, 2))}</pre></details>` : ""}`;
+  loadHistory();
+}
+init();
+</script>
+</body>
+</html>
