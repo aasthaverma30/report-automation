@@ -93,7 +93,7 @@ for src, s in [("google / organic", 12000), ("(direct) / (none)", 6000), ("linke
 (OUT / "ga4" / "ga4_snapshot.csv").write_text("\n".join(ga), encoding="utf-8")
 
 # ---- GSC: zip with Queries / Pages / Dates
-qs = ["endpoint management software", "patch management tool", "it helpdesk automation", "anakage", "self healing it", "remote desktop support tool",
+qs = ["endpoint management software", "patch management tool", "it helpdesk automation", "acme", "self healing it", "remote desktop support tool",
       "it asset management india", "device compliance software", "automate it tickets", "windows patch compliance"]
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w") as z:

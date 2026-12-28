@@ -33,7 +33,7 @@ c.post("/login", data={"password": "test-pass"})
 ok(c.get("/", follow_redirects=False).status_code == 200, "correct password opens the app")
 ok(c.get("/api/config").json()["upload"] == "blob", "app runs in Blob mode")
 
-rid = c.post("/api/runs", json={"client": "Anakage", "period": "June 2026", "currency": "₹"}).json()["id"]
+rid = c.post("/api/runs", json={"client": "Acme", "period": "June 2026", "currency": "₹"}).json()["id"]
 path = f"runs/{rid}/uploads/linkedin/LinkedIn Ads (1).xlsx"
 r = c.post("/api/blob-token", json={"type": "blob.generate-client-token", "payload": {"pathname": path}})
 tok = r.json()["clientToken"]
